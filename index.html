@@ -57,7 +57,7 @@
           Realza tu belleza natural
         </h2>
         <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-          Elige tu tratamiento favorito, selecciona a tu especialista y reserva tu espacio en segundos. Sin llamadas ni esperas.
+          Elige tus tratamientos favoritos, selecciona a tu especialista y reserva tu espacio en segundos. Sin llamadas ni esperas.
         </p>
       </div>
 
@@ -83,14 +83,23 @@
     <div id="bookingFormCard" class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden transition-colors">
       <form id="publicBookingForm" class="p-6 sm:p-8 space-y-8">
         
-        <!-- Paso 1: Selecciona un Servicio -->
+        <!-- Paso 1: Selecciona uno o varios Servicios -->
         <div>
-          <div class="flex items-center gap-3 mb-4">
-            <span class="w-7 h-7 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center">1</span>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">Selecciona un Servicio</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Selecciona tus Servicios</h3>
+            </div>
+            <span class="text-xs text-slate-500 dark:text-slate-400">Puedes elegir uno o varios tratamientos</span>
           </div>
           <div id="servicesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-          <input type="hidden" id="selectedServiceId">
+          <div id="selectedServiceBanner" class="hidden mt-3 p-3.5 rounded-xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="space-y-0.5">
+              <span class="block text-rose-700 dark:text-rose-300 font-bold" id="selectedServiceBannerCount"></span>
+              <span class="block text-slate-700 dark:text-slate-200 font-medium" id="selectedServiceBannerName"></span>
+            </div>
+            <span class="font-bold text-rose-600 dark:text-rose-400 text-sm shrink-0" id="selectedServiceBannerPrice"></span>
+          </div>
         </div>
 
         <!-- Paso 2: Elige tu Especialista -->
@@ -228,6 +237,7 @@
 
     let servicesList = [...defaultServices];
     let specialistsList = [...defaultSpecialists];
+    let selectedServiceIds = []; // Arreglo para selección múltiple
     let bookedAppointments = [];
     let specialSlots = [];
 
@@ -245,11 +255,17 @@
         .join('');
     }
 
-    // Delegación de eventos segura para Servicios, Especialistas y Horas
+    // Toggle de selección múltiple de servicios
     document.getElementById('servicesGrid').addEventListener('click', (e) => {
       const card = e.target.closest('[data-service-id]');
       if (!card) return;
-      document.getElementById('selectedServiceId').value = card.dataset.serviceId;
+      const clickedId = String(card.dataset.serviceId);
+
+      if (selectedServiceIds.includes(clickedId)) {
+        selectedServiceIds = selectedServiceIds.filter(id => id !== clickedId);
+      } else {
+        selectedServiceIds.push(clickedId);
+      }
       renderServices();
     });
 
@@ -271,24 +287,49 @@
 
     function renderServices() {
       const grid = document.getElementById('servicesGrid');
-      const currentSelected = document.getElementById('selectedServiceId').value;
+      const banner = document.getElementById('selectedServiceBanner');
 
       grid.innerHTML = servicesList.map(srv => {
-        const isSelected = String(srv.id) === String(currentSelected);
+        const isSelected = selectedServiceIds.includes(String(srv.id));
         return `
           <div data-service-id="${srv.id}"
             class="cursor-pointer border rounded-xl p-4 transition-all flex justify-between items-center select-none
             ${isSelected
               ? 'border-rose-600 bg-rose-50/70 dark:bg-rose-950/40 ring-1 ring-rose-600'
               : 'border-slate-200 dark:border-slate-700 hover:border-rose-400'}">
-            <div>
-              <p class="font-semibold text-sm text-slate-800 dark:text-slate-100">${srv.name}</p>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">🕒 ${srv.duration || '45 min'}</p>
+            <div class="flex items-start gap-3">
+              <div class="w-5 h-5 mt-0.5 rounded-md border flex items-center justify-center text-xs font-bold shrink-0 transition-colors
+                ${isSelected
+                  ? 'bg-rose-600 border-rose-600 text-white'
+                  : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-transparent'}">
+                ✓
+              </div>
+              <div>
+                <p class="font-semibold text-sm text-slate-800 dark:text-slate-100">${srv.name}</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">🕒 ${srv.duration || '45 min'}</p>
+              </div>
             </div>
-            <span class="font-bold text-rose-600 dark:text-rose-400 text-sm">${CURRENCY}${Number(srv.price).toFixed(2)}</span>
+            <div class="text-right shrink-0 ml-2">
+              <span class="block text-[10px] uppercase tracking-wider text-slate-400 dark:text-slate-400 font-semibold">Desde</span>
+              <span class="font-bold text-rose-600 dark:text-rose-400 text-sm">${CURRENCY}${Number(srv.price).toFixed(2)}</span>
+            </div>
           </div>
         `;
       }).join('');
+
+      const selectedObjects = servicesList.filter(s => selectedServiceIds.includes(String(s.id)));
+      if (selectedObjects.length > 0) {
+        const totalBase = selectedObjects.reduce((acc, s) => acc + Number(s.price), 0);
+        const countLabel = selectedObjects.length === 1
+          ? "1 servicio seleccionado:"
+          : `${selectedObjects.length} servicios seleccionados:`;
+        document.getElementById('selectedServiceBannerCount').innerText = countLabel;
+        document.getElementById('selectedServiceBannerName').innerText = selectedObjects.map(s => s.name).join(' + ');
+        document.getElementById('selectedServiceBannerPrice').innerText = `Desde ${CURRENCY}${totalBase.toFixed(2)}`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
     }
 
     function renderSpecialists() {
@@ -327,7 +368,6 @@
       const selectedDate = dateInput.value;
       const selectedSpecialistId = document.getElementById('selectedSpecialistId').value;
 
-      // Buscar horas especiales habilitadas para la fecha y especialista elegidos
       const extraHoursForDate = specialSlots
         .filter(slot => {
           if (slot.date !== selectedDate) return false;
@@ -336,7 +376,6 @@
         })
         .map(slot => slot.time);
 
-      // Unir horas normales + horas especiales sin duplicados y ordenarlas cronológicamente (ej. "07:00" va primero)
       const combinedHours = Array.from(new Set([...availableHours, ...extraHoursForDate])).sort();
 
       const occupied = bookedAppointments
@@ -419,14 +458,22 @@
       }
     );
 
-    // 3. Guardar reserva en Cloud Firestore
+    // 3. Sincronizar horarios especiales habilitados por fecha
+    onSnapshot(
+      collection(db, "special_slots"),
+      (snapshot) => {
+        specialSlots = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        renderTimeSlots();
+      }
+    );
+
+    // 4. Guardar reserva con uno o varios servicios en Cloud Firestore
     document.getElementById('publicBookingForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const serviceId = document.getElementById('selectedServiceId').value;
       const specialistId = document.getElementById('selectedSpecialistId').value;
       const time = document.getElementById('selectedTime').value;
 
-      if (!serviceId) return alert("Por favor selecciona un servicio en el paso 1.");
+      if (selectedServiceIds.length === 0) return alert("Por favor selecciona al menos un servicio en el paso 1.");
       if (!specialistId) return alert("Por favor elige tu especialista en el paso 2.");
       if (!time) return alert("Por favor selecciona un horario disponible en el paso 3.");
 
@@ -434,7 +481,10 @@
       submitBtn.disabled = true;
       submitBtn.innerHTML = `<span>Guardando reserva...</span>`;
 
-      const service = servicesList.find(s => String(s.id) === String(serviceId));
+      const selectedServices = servicesList.filter(s => selectedServiceIds.includes(String(s.id)));
+      const combinedServiceNames = selectedServices.map(s => s.name).join(' + ');
+      const totalBasePrice = selectedServices.reduce((acc, s) => acc + Number(s.price), 0);
+
       const specialist = specialistsList.find(esp => String(esp.id) === String(specialistId));
       const clientName = document.getElementById('clientName').value.trim();
       const clientPhone = document.getElementById('clientPhone').value.trim();
@@ -444,11 +494,16 @@
         await addDoc(collection(db, "appointments"), {
           clientName,
           clientPhone,
-          serviceId: service.id,
-          serviceName: service.name,
+          serviceId: selectedServices[0].id,
+          serviceName: combinedServiceNames,
+          services: selectedServices.map(s => ({
+            id: s.id,
+            name: s.name,
+            price: Number(s.price)
+          })),
           specialistId: specialist.id,
           specialistName: specialist.name,
-          price: Number(service.price),
+          price: totalBasePrice,
           date,
           time,
           status: "pending",
@@ -458,10 +513,10 @@
         document.getElementById('receiptDetails').innerHTML = `
           <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Cliente:</span><span class="font-semibold">${clientName}</span></div>
           <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Teléfono:</span><span class="font-semibold">${clientPhone}</span></div>
-          <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Servicio:</span><span class="font-semibold">${service.name}</span></div>
+          <div class="flex justify-between gap-4"><span class="text-slate-500 dark:text-slate-400 shrink-0">Servicios:</span><span class="font-semibold text-right">${combinedServiceNames}</span></div>
           <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Especialista:</span><span class="font-semibold text-rose-600 dark:text-rose-400">${specialist.name}</span></div>
           <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Fecha y Hora:</span><span class="font-semibold">${date} a las ${time}</span></div>
-          <div class="flex justify-between border-t border-slate-200 dark:border-slate-700 pt-2 mt-2"><span class="font-semibold">Total Estimado:</span><span class="font-bold text-rose-600 dark:text-rose-400">${CURRENCY}${Number(service.price).toFixed(2)}</span></div>
+          <div class="flex justify-between border-t border-slate-200 dark:border-slate-700 pt-2 mt-2"><span class="font-semibold">Precio Base Estimado:</span><span class="font-bold text-rose-600 dark:text-rose-400">Desde ${CURRENCY}${totalBasePrice.toFixed(2)}</span></div>
         `;
 
         document.getElementById('bookingFormCard').classList.add('hidden');
@@ -478,7 +533,7 @@
     window.resetBooking = function() {
       document.getElementById('publicBookingForm').reset();
       dateInput.value = today;
-      document.getElementById('selectedServiceId').value = "";
+      selectedServiceIds = [];
       document.getElementById('selectedSpecialistId').value = "";
       document.getElementById('selectedTime').value = "";
       renderServices();
@@ -487,16 +542,6 @@
       document.getElementById('bookingSuccessCard').classList.add('hidden');
       document.getElementById('bookingFormCard').classList.remove('hidden');
     };
-
-    // Sincronizar horarios especiales habilitados por fecha
-    onSnapshot(
-      collection(db, "special_slots"),
-      (snapshot) => {
-        specialSlots = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        renderTimeSlots();
-      }
-    );
-
   </script>
 </body>
 </html>
