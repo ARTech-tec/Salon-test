@@ -121,7 +121,7 @@
         <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
           <div>
             <h2 class="text-lg font-bold text-slate-900 dark:text-white">Control de Citas</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Las reservas hechas en el link público aparecen aquí en tiempo real.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Consulta las reservas filtradas por fecha para ahorrar lecturas de base de datos.</p>
           </div>
           <input type="date" id="adminDateFilter" class="px-3.5 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-sm">
         </div>
@@ -189,7 +189,8 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6">
-            <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Agregar Servicios o Productos a la Venta</h2>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-3">Agregar Servicios o Productos a la Venta</h2>
+            <div id="posCategoryTabs" class="flex flex-wrap gap-2 mb-4 pb-2 border-b border-slate-100 dark:border-slate-800"></div>
             <div id="posItemsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
           </div>
 
@@ -295,13 +296,40 @@
 
       <!-- PESTAÑA 4: CATÁLOGO, INVENTARIO Y ESPECIALISTAS -->
       <div id="view-catalog" class="tab-view hidden space-y-6">
+
+        <!-- GESTOR DE SECCIONES DE SERVICIOS -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6">
+          <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white">Secciones de Servicios (Pestañas)</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Crea nuevas categorías (ej. Depilación, Cejas, Facial) para organizar tus servicios.</p>
+            </div>
+            <form id="newSectionForm" class="flex items-center gap-2 w-full sm:w-auto">
+              <input type="text" id="newSectionNameInput" placeholder="Nombre de nueva sección..." required
+                class="flex-1 sm:w-64 px-3.5 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-xs uppercase">
+              <button type="submit" id="saveSectionBtn"
+                class="px-4 py-2 bg-slate-900 dark:bg-rose-600 hover:bg-slate-800 dark:hover:bg-rose-700 text-white text-xs font-semibold rounded-xl transition-colors shrink-0">
+                + Agregar Sección
+              </button>
+            </form>
+          </div>
+          <div id="sectionsListContainer" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- AGREGAR SERVICIO, PRODUCTO O ESPECIALISTA -->
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6">
           <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
             <h2 class="text-lg font-bold text-slate-900 dark:text-white">Agregar Servicio, Producto o Especialista</h2>
-            <button onclick="seedInitialCatalog()" id="seedBtn"
-              class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl transition-colors">
-              + Cargar Catálogo y Equipo Base
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="refreshCatalogCache(true)" id="refreshCacheBtn"
+                class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl transition-colors">
+                ↻ Refrescar Caché
+              </button>
+              <button type="button" onclick="seedInitialCatalog()" id="seedBtn"
+                class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl transition-colors">
+                + Cargar Catálogo y Equipo Base
+              </button>
+            </div>
           </div>
           
           <form id="newCatalogItemForm" class="grid grid-cols-1 sm:grid-cols-6 gap-3">
@@ -310,18 +338,20 @@
               <option value="Producto">Producto</option>
               <option value="Especialista">Especialista</option>
             </select>
+
+            <select id="itemCategory" class="px-3 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-sm"></select>
+
             <input type="text" id="itemName" placeholder="Nombre del servicio" required
-              class="sm:col-span-2 px-3.5 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-sm">
+              class="px-3.5 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-sm">
             <input type="number" step="0.01" min="0" id="itemPrice" placeholder="Precio base (Q)" required
               class="px-3.5 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-sm">
-            <input type="text" id="itemExtra" placeholder="Duración (45 min)"
+            <input type="text" id="itemExtra" placeholder="Duración (45 mins)"
               class="px-3.5 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-sm">
             <button type="submit" id="saveCatalogBtn"
               class="bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition-colors">
               Guardar
             </button>
 
-            <!-- Campo de Foto (Solo visible al elegir Especialista) -->
             <div id="specialistPhotoField" class="hidden sm:col-span-6 pt-2 flex flex-wrap items-center gap-4 border-t border-slate-100 dark:border-slate-800">
               <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-rose-400 bg-rose-50/50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 text-xs font-semibold hover:bg-rose-100/70 transition-colors">
                 <span>📷 Seleccionar Foto de Perfil</span>
@@ -346,12 +376,13 @@
           <div id="specialistsAdminList" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
         </div>
 
-        <!-- Catálogo de Servicios y Productos -->
+        <!-- Catálogo de Servicios y Productos por Pestañas -->
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6">
-          <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
             <h2 class="text-lg font-bold text-slate-900 dark:text-white">Servicios y Productos</h2>
             <span class="text-xs text-slate-500 dark:text-slate-400">Usa + y - en productos para ajustar stock</span>
           </div>
+          <div id="catalogCategoryTabs" class="flex flex-wrap gap-2 mb-4 pb-2 border-b border-slate-100 dark:border-slate-800"></div>
           <div id="catalogList" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
         </div>
       </div>
@@ -441,12 +472,15 @@
 
     window.updateCatalogFormInputs = function() {
       const type = document.getElementById('itemType').value;
+      const categorySelect = document.getElementById('itemCategory');
       const nameInput = document.getElementById('itemName');
       const priceInput = document.getElementById('itemPrice');
       const extraInput = document.getElementById('itemExtra');
       const photoField = document.getElementById('specialistPhotoField');
 
       if (type === 'Producto') {
+        categorySelect.classList.add('hidden');
+        nameInput.classList.add('sm:col-span-2');
         nameInput.placeholder = "Nombre del producto";
         priceInput.disabled = false;
         priceInput.required = true;
@@ -460,6 +494,8 @@
         photoField.classList.add('hidden');
         window.clearSpecialistPhoto();
       } else if (type === 'Especialista') {
+        categorySelect.classList.add('hidden');
+        nameInput.classList.add('sm:col-span-2');
         nameInput.placeholder = "Nombre (ej. Valeria Cruz)";
         priceInput.disabled = true;
         priceInput.required = false;
@@ -472,6 +508,8 @@
         extraInput.placeholder = "Cargo (ej. Colorista)";
         photoField.classList.remove('hidden');
       } else {
+        categorySelect.classList.remove('hidden');
+        nameInput.classList.remove('sm:col-span-2');
         nameInput.placeholder = "Nombre del servicio";
         priceInput.disabled = false;
         priceInput.required = true;
@@ -480,7 +518,7 @@
         extraInput.type = "text";
         extraInput.required = false;
         extraInput.value = "";
-        extraInput.placeholder = "Duración (45 min)";
+        extraInput.placeholder = "Duración (45 mins)";
         photoField.classList.add('hidden');
         window.clearSpecialistPhoto();
       }
@@ -493,7 +531,7 @@
       getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut 
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
     import { 
-      getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, where, orderBy, serverTimestamp, writeBatch, increment 
+      getFirestore, collection, addDoc, getDocs, updateDoc, deleteDoc, doc, onSnapshot, query, where, orderBy, serverTimestamp, writeBatch, increment 
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -511,8 +549,11 @@
 
     const CURRENCY = "Q";
     const today = new Date().toISOString().split('T')[0];
+    const DEFAULT_SECTIONS = ["HAIR STYLING", "MAKE UP", "MANOS", "PIES"];
+    const ADMIN_CATALOG_CACHE_KEY = "salon_admin_catalog_cache_v1";
 
     let catalogItems = [];
+    let customSections = [];
     let appointments = [];
     let sales = [];
     let specialSlots = [];
@@ -520,6 +561,9 @@
     let currentChargingAppointmentId = null;
     let activeRegister = null;
     let specialistIdToUpdatePhoto = null;
+    let activePosTab = "HAIR STYLING";
+    let activeCatalogTab = "HAIR STYLING";
+    let appointmentsUnsub = null;
 
     // 1. Control de Sesión
     onAuthStateChanged(auth, (user) => {
@@ -573,15 +617,92 @@
       activeBtn.classList.remove('text-slate-300');
     };
 
-    // 2. Listeners en Tiempo Real
+    // Cargar catálogo y secciones desde caché o 1 lectura con getDocs
+    async function loadAdminCatalog(forceRefresh = false) {
+      const btn = document.getElementById('refreshCacheBtn');
+      if (forceRefresh && btn) {
+        btn.disabled = true;
+        btn.innerText = "Actualizando...";
+      }
+
+      try {
+        if (!forceRefresh) {
+          const cached = localStorage.getItem(ADMIN_CATALOG_CACHE_KEY);
+          if (cached) {
+            const parsed = JSON.parse(cached);
+            catalogItems = parsed.catalog || [];
+            customSections = parsed.sections || [];
+            renderSectionsUI();
+            renderPOSItems();
+            renderCatalog();
+            return;
+          }
+        }
+
+        const [catSnap, secSnap] = await Promise.all([
+          getDocs(collection(db, "catalog")),
+          getDocs(collection(db, "service_sections"))
+        ]);
+
+        catalogItems = catSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        customSections = secSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+        localStorage.setItem(ADMIN_CATALOG_CACHE_KEY, JSON.stringify({
+          timestamp: Date.now(),
+          catalog: catalogItems,
+          sections: customSections
+        }));
+
+        renderSectionsUI();
+        renderPOSItems();
+        renderCatalog();
+      } catch (err) {
+        console.error("Error cargando catálogo admin:", err);
+      } finally {
+        if (forceRefresh && btn) {
+          btn.disabled = false;
+          btn.innerText = "↻ Refrescar Caché";
+        }
+      }
+    }
+
+    window.refreshCatalogCache = function(force = true) {
+      return loadAdminCatalog(force);
+    };
+
+    // Suscribir citas filtradas por fecha seleccionada
+    function subscribeAppointmentsByDate(selectedDate) {
+      if (appointmentsUnsub) {
+        appointmentsUnsub();
+      }
+      const qApps = query(
+        collection(db, "appointments"),
+        where("date", "==", selectedDate),
+        orderBy("time", "asc")
+      );
+      appointmentsUnsub = onSnapshot(qApps, (snapshot) => {
+        appointments = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        renderAppointments();
+        updateMetrics();
+      });
+    }
+
+    // 2. Listeners optimizados por fecha/turno
     let listenersStarted = false;
     function initAdminListeners() {
       if (listenersStarted) return;
       listenersStarted = true;
 
+      renderSectionsUI();
+      loadAdminCatalog(false);
+
       const dateFilter = document.getElementById('adminDateFilter');
       dateFilter.value = today;
-      dateFilter.addEventListener('change', renderAppointments);
+      subscribeAppointmentsByDate(today);
+
+      dateFilter.addEventListener('change', () => {
+        subscribeAppointmentsByDate(dateFilter.value || today);
+      });
 
       const specialDateInput = document.getElementById('specialSlotDate');
       specialDateInput.value = today;
@@ -598,29 +719,109 @@
         updateCashRegisterUI();
       });
 
-      onSnapshot(query(collection(db, "appointments"), orderBy("time", "asc")), (snapshot) => {
-        appointments = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        renderAppointments();
-        updateMetrics();
-      });
-
-      onSnapshot(collection(db, "catalog"), (snapshot) => {
-        catalogItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        renderPOSItems();
-        renderCatalog();
-      });
-
-      onSnapshot(collection(db, "sales"), (snapshot) => {
+      // Solo ventas del día actual para métricas y arqueo diario
+      onSnapshot(query(collection(db, "sales"), where("date", "==", today)), (snapshot) => {
         sales = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         updateMetrics();
         updateCashRegisterUI();
       });
 
-      onSnapshot(query(collection(db, "special_slots"), orderBy("date", "asc")), (snapshot) => {
+      // Solo horarios especiales desde hoy en adelante
+      onSnapshot(query(collection(db, "special_slots"), where("date", ">=", today)), (snapshot) => {
         specialSlots = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         renderSpecialSlotsAdmin();
       });
     }
+
+    // Gestión de Secciones de Servicios
+    function getAllServiceSections() {
+      const all = [...DEFAULT_SECTIONS];
+      customSections.forEach(sec => {
+        const upper = (sec.name || "").toUpperCase().trim();
+        if (upper && !all.includes(upper)) all.push(upper);
+      });
+      catalogItems.forEach(item => {
+        if (item.type === "Servicio" && item.category) {
+          const upper = item.category.toUpperCase().trim();
+          if (upper && !all.includes(upper)) all.push(upper);
+        }
+      });
+      return all;
+    }
+
+    function renderSectionsUI() {
+      const allSections = getAllServiceSections();
+      const selectEl = document.getElementById('itemCategory');
+      const listContainer = document.getElementById('sectionsListContainer');
+
+      if (selectEl) {
+        const previousVal = selectEl.value;
+        selectEl.innerHTML = allSections.map(sec => `<option value="${sec}">${sec}</option>`).join('');
+        if (allSections.includes(previousVal)) selectEl.value = previousVal;
+      }
+
+      if (listContainer) {
+        listContainer.innerHTML = allSections.map(sec => {
+          const customDoc = customSections.find(c => (c.name || "").toUpperCase().trim() === sec);
+          const isBase = DEFAULT_SECTIONS.includes(sec);
+
+          return `
+            <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wide border
+              ${isBase
+                ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'}">
+              <span>${sec}</span>
+              ${customDoc ? `<button type="button" onclick="window.deleteServiceSection('${customDoc.id}', '${sec}')" title="Eliminar sección" class="text-rose-600 dark:text-rose-400 hover:text-red-600 font-bold ml-1">✕</button>` : ''}
+            </span>
+          `;
+        }).join('');
+      }
+    }
+
+    document.getElementById('newSectionForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('newSectionNameInput');
+      const btn = document.getElementById('saveSectionBtn');
+      const sectionName = input.value.trim().toUpperCase();
+
+      if (!sectionName) return;
+      const existing = getAllServiceSections();
+      if (existing.includes(sectionName)) {
+        alert(`La sección "${sectionName}" ya existe.`);
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = "Guardando...";
+
+      try {
+        await addDoc(collection(db, "service_sections"), {
+          name: sectionName,
+          createdAt: serverTimestamp()
+        });
+        input.value = "";
+        await loadAdminCatalog(true);
+      } catch (error) {
+        console.error("Error al crear sección:", error);
+        alert("No se pudo crear la sección. Verifica tus permisos en Firestore.");
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "+ Agregar Sección";
+      }
+    });
+
+    window.deleteServiceSection = async function(sectionId, sectionName) {
+      const hasServices = catalogItems.some(
+        i => i.type === "Servicio" && (i.category || "").toUpperCase() === sectionName
+      );
+      if (hasServices) {
+        alert(`No puedes eliminar la sección "${sectionName}" mientras tenga servicios asignados. Elimina primero sus servicios.`);
+        return;
+      }
+      if (!confirm(`¿Eliminar la sección "${sectionName}"?`)) return;
+      await deleteDoc(doc(db, "service_sections", sectionId));
+      await loadAdminCatalog(true);
+    };
 
     // 3. Control de Horarios Especiales
     document.getElementById('specialSlotForm').addEventListener('submit', async (e) => {
@@ -762,16 +963,14 @@
 
     // 5. Agenda de Citas
     function renderAppointments() {
-      const filterDate = document.getElementById('adminDateFilter').value;
-      const filtered = appointments.filter(a => a.date === filterDate);
       const tbody = document.getElementById('appointmentsTableBody');
 
-      if (filtered.length === 0) {
+      if (appointments.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">No hay citas registradas para esta fecha.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map(app => {
+      tbody.innerHTML = appointments.map(app => {
         let badge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">Pendiente</span>`;
         if (app.status === 'completed') {
           badge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">Cobrada</span>`;
@@ -830,7 +1029,6 @@
       }
     };
 
-    // Envía uno o todos los servicios de la cita como ítems individuales al POS
     window.sendAppointmentToPOS = function(appId) {
       const app = appointments.find(a => a.id === appId);
       if (!app) return;
@@ -857,17 +1055,60 @@
       window.switchTab('pos');
     };
 
-    // 6. Punto de Venta (POS con Precio Final Editable)
+    function buildTabsList(items) {
+      const tabs = [...getAllServiceSections()];
+      if (items.some(i => i.type === "Producto")) {
+        tabs.push("PRODUCTOS");
+      }
+      return tabs;
+    }
+
+    window.setPosTab = function(tab) {
+      activePosTab = tab;
+      renderPOSItems();
+    };
+
+    window.setCatalogTab = function(tab) {
+      activeCatalogTab = tab;
+      renderCatalog();
+    };
+
+    // 6. Punto de Venta (POS)
     function renderPOSItems() {
+      const tabsEl = document.getElementById('posCategoryTabs');
       const grid = document.getElementById('posItemsGrid');
       const sellableItems = catalogItems.filter(i => i.type === "Servicio" || i.type === "Producto");
 
       if (sellableItems.length === 0) {
-        grid.innerHTML = `<p class="text-xs text-slate-400 col-span-2 py-6 text-center">Ve a la pestaña "Catálogo y Equipo" para agregar tus servicios y productos.</p>`;
+        tabsEl.innerHTML = "";
+        grid.innerHTML = `<p class="text-xs text-slate-400 col-span-2 py-6 text-center">Ve a la pestaña "Catálogo y Equipo" y haz clic en "+ Cargar Catálogo y Equipo Base".</p>`;
         return;
       }
 
-      grid.innerHTML = sellableItems.map(item => {
+      const tabs = buildTabsList(sellableItems);
+      if (!tabs.includes(activePosTab)) activePosTab = tabs[0];
+
+      tabsEl.innerHTML = tabs.map(t => `
+        <button type="button" onclick="window.setPosTab('${t}')"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide transition-colors
+          ${activePosTab === t
+            ? 'bg-rose-600 text-white'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-slate-700'}">
+          ${t}
+        </button>
+      `).join('');
+
+      const filtered = sellableItems.filter(item => {
+        if (activePosTab === "PRODUCTOS") return item.type === "Producto";
+        return item.type === "Servicio" && (item.category || "GENERAL").toUpperCase() === activePosTab;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p class="text-xs text-slate-400 col-span-2 py-6 text-center">No hay ítems en la sección ${activePosTab}.</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
         const isProduct = item.type === "Producto";
         const stock = isProduct ? Number(item.stock ?? 0) : null;
         const outOfStock = isProduct && stock <= 0;
@@ -880,18 +1121,18 @@
 
         return `
           <div ${outOfStock ? '' : `onclick="window.addToCart('${item.id}')"`}
-            class="p-4 border rounded-xl transition-all flex justify-between items-center
+            class="p-4 border rounded-xl transition-all flex justify-between items-center gap-2
             ${outOfStock
               ? 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 opacity-60 cursor-not-allowed'
               : 'cursor-pointer border-slate-200 dark:border-slate-700 hover:border-rose-500'}">
             <div>
               <div class="flex items-center">
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${item.type}</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${item.category || item.type}</span>
                 ${stockBadge}
               </div>
-              <p class="font-semibold text-sm text-slate-800 dark:text-slate-100 mt-1.5">${item.name}</p>
+              <p class="font-semibold text-sm text-slate-800 dark:text-slate-100 mt-1.5 leading-snug">${item.name}</p>
             </div>
-            <span class="font-bold text-rose-600 dark:text-rose-400 text-right">
+            <span class="font-bold text-rose-600 dark:text-rose-400 text-right shrink-0">
               ${item.type === 'Servicio' ? '<span class="block text-[10px] font-normal text-slate-400">Desde</span>' : ''}
               ${CURRENCY}${Number(item.price).toFixed(2)}
             </span>
@@ -1029,6 +1270,9 @@
 
         cart = [];
         renderCart();
+        if (Object.keys(productDeductions).length > 0) {
+          await loadAdminCatalog(true);
+        }
         window.print();
       } catch (error) {
         console.error("Error al registrar venta:", error);
@@ -1039,7 +1283,7 @@
       }
     };
 
-    // 8. Gestión del Catálogo y Especialistas (con Foto)
+    // 8. Gestión del Catálogo y Especialistas (con sincronización de caché)
     document.getElementById('newCatalogItemForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const saveBtn = document.getElementById('saveCatalogBtn');
@@ -1048,6 +1292,7 @@
 
       try {
         const type = document.getElementById('itemType').value;
+        const category = document.getElementById('itemCategory').value;
         const name = document.getElementById('itemName').value.trim();
         const price = parseFloat(document.getElementById('itemPrice').value);
         const extra = document.getElementById('itemExtra').value.trim();
@@ -1055,8 +1300,9 @@
         let newItem = { type, name };
 
         if (type === "Servicio") {
+          newItem.category = category;
           newItem.price = price;
-          newItem.duration = extra || "45 min";
+          newItem.duration = extra || "45 mins";
         } else if (type === "Producto") {
           newItem.price = price;
           newItem.stock = parseInt(extra, 10) || 0;
@@ -1069,6 +1315,7 @@
         document.getElementById('newCatalogItemForm').reset();
         window.clearSpecialistPhoto();
         window.updateCatalogFormInputs();
+        await loadAdminCatalog(true);
       } finally {
         saveBtn.disabled = false;
         saveBtn.innerText = "Guardar";
@@ -1091,6 +1338,7 @@
         photoUrl: compressedBase64
       });
       specialistIdToUpdatePhoto = null;
+      await loadAdminCatalog(true);
     });
 
     window.adjustProductStock = async function(itemId, delta) {
@@ -1102,23 +1350,39 @@
       await updateDoc(doc(db, "catalog", itemId), {
         stock: increment(delta)
       });
+      await loadAdminCatalog(true);
     };
 
     window.deleteCatalogItem = async function(itemId) {
       if (!confirm("¿Eliminar este registro?")) return;
       await deleteDoc(doc(db, "catalog", itemId));
+      await loadAdminCatalog(true);
     };
 
     window.seedInitialCatalog = async function() {
       const btn = document.getElementById('seedBtn');
       btn.disabled = true;
-      btn.innerText = "Cargando...";
+      btn.innerText = "Cargando menú...";
 
       const initialItems = [
-        { type: "Servicio", name: "Corte & Styling Profesional", price: 150, duration: "45 min" },
-        { type: "Servicio", name: "Coloración / Balayage Completo", price: 450, duration: "120 min" },
-        { type: "Servicio", name: "Manicure Gelish", price: 90, duration: "45 min" },
-        { type: "Servicio", name: "Pedicure Spa", price: 110, duration: "60 min" },
+        { type: "Servicio", category: "HAIR STYLING", name: "Corte de cabello", price: 65, duration: "45 mins" },
+        { type: "Servicio", category: "HAIR STYLING", name: "Ondas", price: 65, duration: "50 mins" },
+        { type: "Servicio", category: "HAIR STYLING", name: "Planchado", price: 45, duration: "40 mins" },
+        { type: "Servicio", category: "HAIR STYLING", name: "Peinados sociales", price: 125, duration: "60 mins" },
+        { type: "Servicio", category: "HAIR STYLING", name: "Peinados para novia y quinceañera", price: 215, duration: "60 mins" },
+        { type: "Servicio", category: "MAKE UP", name: "Maquillaje Estándar", price: 175, duration: "50 mins" },
+        { type: "Servicio", category: "MAKE UP", name: "Maquillaje Social", price: 225, duration: "60 mins" },
+        { type: "Servicio", category: "MAKE UP", name: "Maquillaje Novia y quinceañera", price: 350, duration: "90 mins" },
+        { type: "Servicio", category: "MAKE UP", name: "Look eyes", price: 150, duration: "30 mins" },
+        { type: "Servicio", category: "MANOS", name: "Manicura estándar", price: 65, duration: "40 mins" },
+        { type: "Servicio", category: "MANOS", name: "Manicura Spa", price: 80, duration: "60 mins" },
+        { type: "Servicio", category: "MANOS", name: "Aplicación de gel semipermanente (francés o diseño +10)", price: 55, duration: "35 mins" },
+        { type: "Servicio", category: "MANOS", name: "Rubber", price: 125, duration: "60 mins" },
+        { type: "Servicio", category: "MANOS", name: "Gel plex", price: 150, duration: "60 mins" },
+        { type: "Servicio", category: "MANOS", name: "Acrílico", price: 150, duration: "120 mins" },
+        { type: "Servicio", category: "PIES", name: "Pedicura estándar", price: 100, duration: "50 mins" },
+        { type: "Servicio", category: "PIES", name: "Pedicura Spa", price: 150, duration: "70 mins" },
+        { type: "Servicio", category: "PIES", name: "Aplicación de gel semi permanente", price: 55, duration: "40 mins" },
         { type: "Producto", name: "Shampoo Sin Sal 500ml", price: 140, stock: 12 },
         { type: "Producto", name: "Mascarilla Capilar Keratina", price: 125, stock: 8 },
         { type: "Especialista", name: "Valeria Cruz", role: "Estilista Master", photoUrl: null },
@@ -1130,12 +1394,14 @@
         await addDoc(collection(db, "catalog"), item);
       }
 
-      btn.innerText = "¡Datos Cargados!";
+      await loadAdminCatalog(true);
+      btn.innerText = "¡Menú Cargado!";
     };
 
     function renderCatalog() {
       const specList = document.getElementById('specialistsAdminList');
       const itemsList = document.getElementById('catalogList');
+      const tabsEl = document.getElementById('catalogCategoryTabs');
 
       const specialists = catalogItems.filter(i => i.type === "Especialista");
       const productsAndServices = catalogItems.filter(i => i.type === "Servicio" || i.type === "Producto");
@@ -1185,12 +1451,30 @@
         }).join('');
       }
 
-      if (productsAndServices.length === 0) {
-        itemsList.innerHTML = `<p class="text-xs text-slate-400 col-span-3">Aún no hay servicios ni productos registrados.</p>`;
+      const tabs = buildTabsList(productsAndServices);
+      if (!tabs.includes(activeCatalogTab)) activeCatalogTab = tabs[0];
+
+      tabsEl.innerHTML = tabs.map(t => `
+        <button type="button" onclick="window.setCatalogTab('${t}')"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide transition-colors
+          ${activeCatalogTab === t
+            ? 'bg-rose-600 text-white'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-slate-700'}">
+          ${t}
+        </button>
+      `).join('');
+
+      const filtered = productsAndServices.filter(item => {
+        if (activeCatalogTab === "PRODUCTOS") return item.type === "Producto";
+        return item.type === "Servicio" && (item.category || "GENERAL").toUpperCase() === activeCatalogTab;
+      });
+
+      if (filtered.length === 0) {
+        itemsList.innerHTML = `<p class="text-xs text-slate-400 col-span-3 py-4 text-center">No hay registros en la sección ${activeCatalogTab}.</p>`;
         return;
       }
 
-      itemsList.innerHTML = productsAndServices.map(item => {
+      itemsList.innerHTML = filtered.map(item => {
         const isProduct = item.type === "Producto";
         const stock = Number(item.stock ?? 0);
         const lowStock = isProduct && stock <= 3;
@@ -1209,13 +1493,13 @@
 
         return `
           <div class="p-4 border border-slate-200 dark:border-slate-700 rounded-xl flex flex-col justify-between">
-            <div class="flex justify-between items-start">
+            <div class="flex justify-between items-start gap-2">
               <div>
-                <p class="text-xs text-slate-400">${item.type}</p>
-                <p class="font-bold text-slate-800 dark:text-slate-100 text-sm">${item.name}</p>
+                <p class="text-[11px] font-semibold text-slate-400">${item.category || item.type} ${item.duration ? `• 🕒 ${item.duration}` : ''}</p>
+                <p class="font-bold text-slate-800 dark:text-slate-100 text-sm mt-0.5">${item.name}</p>
                 <p class="font-bold text-rose-600 dark:text-rose-400 text-sm mt-1">${item.type === 'Servicio' ? 'Desde ' : ''}${CURRENCY}${Number(item.price).toFixed(2)}</p>
               </div>
-              <button onclick="window.deleteCatalogItem('${item.id}')" class="text-xs text-red-500 hover:text-red-700 font-semibold">
+              <button onclick="window.deleteCatalogItem('${item.id}')" class="text-xs text-red-500 hover:text-red-700 font-semibold shrink-0">
                 Eliminar
               </button>
             </div>
