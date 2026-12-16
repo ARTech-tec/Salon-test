@@ -57,7 +57,7 @@
           Realza tu belleza natural
         </h2>
         <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-          Elige tus tratamientos favoritos, selecciona a tu especialista y reserva tu espacio en segundos. Sin llamadas ni esperas.
+          Explora nuestras secciones de belleza, elige tus tratamientos favoritos, selecciona a tu especialista y reserva en segundos.
         </p>
       </div>
 
@@ -83,16 +83,23 @@
     <div id="bookingFormCard" class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden transition-colors">
       <form id="publicBookingForm" class="p-6 sm:p-8 space-y-8">
         
-        <!-- Paso 1: Selecciona uno o varios Servicios -->
+        <!-- Paso 1: Selecciona tus Servicios por Secciones (Pestañas) -->
         <div>
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div class="flex items-center gap-3">
               <span class="w-7 h-7 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center">1</span>
               <h3 class="text-base font-bold text-slate-900 dark:text-white">Selecciona tus Servicios</h3>
             </div>
-            <span class="text-xs text-slate-500 dark:text-slate-400">Puedes elegir uno o varios tratamientos</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">Navega por las pestañas y elige uno o varios</span>
           </div>
+
+          <!-- Pestañas de Categorías -->
+          <div id="serviceCategoryTabs" class="flex flex-wrap gap-2 mb-4 pb-2 border-b border-slate-100 dark:border-slate-800"></div>
+
+          <!-- Grid de Servicios de la Pestaña Activa -->
           <div id="servicesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+          <!-- Resumen de Servicios Seleccionados -->
           <div id="selectedServiceBanner" class="hidden mt-3 p-3.5 rounded-xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="space-y-0.5">
               <span class="block text-rose-700 dark:text-rose-300 font-bold" id="selectedServiceBannerCount"></span>
@@ -204,7 +211,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
     import { 
-      getFirestore, collection, addDoc, onSnapshot, serverTimestamp 
+      getFirestore, collection, addDoc, getDocs, onSnapshot, query, where, serverTimestamp 
     } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -220,13 +227,30 @@
     const db = getFirestore(app);
 
     const CURRENCY = "Q";
-    const availableHours = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30"];
-    
+    const availableHours = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30"];
+    const BASE_SECTIONS = ["HAIR STYLING", "MAKE UP", "MANOS", "PIES"];
+    const CATALOG_CACHE_KEY = "salon_public_catalog_cache_v1";
+    const CACHE_TTL_MS = 2 * 60 * 60 * 1000; // 2 horas en memoria/localStorage
+
     const defaultServices = [
-      { id: "srv1", type: "Servicio", name: "Corte & Styling Profesional", price: 150, duration: "45 min" },
-      { id: "srv2", type: "Servicio", name: "Coloración / Balayage Completo", price: 450, duration: "120 min" },
-      { id: "srv3", type: "Servicio", name: "Manicure Gelish", price: 90, duration: "45 min" },
-      { id: "srv4", type: "Servicio", name: "Pedicure Spa", price: 110, duration: "60 min" }
+      { id: "hs1", type: "Servicio", category: "HAIR STYLING", name: "Corte de cabello", price: 65, duration: "45 mins" },
+      { id: "hs2", type: "Servicio", category: "HAIR STYLING", name: "Ondas", price: 65, duration: "50 mins" },
+      { id: "hs3", type: "Servicio", category: "HAIR STYLING", name: "Planchado", price: 45, duration: "40 mins" },
+      { id: "hs4", type: "Servicio", category: "HAIR STYLING", name: "Peinados sociales", price: 125, duration: "60 mins" },
+      { id: "hs5", type: "Servicio", category: "HAIR STYLING", name: "Peinados para novia y quinceañera", price: 215, duration: "60 mins" },
+      { id: "mu1", type: "Servicio", category: "MAKE UP", name: "Maquillaje Estándar", price: 175, duration: "50 mins" },
+      { id: "mu2", type: "Servicio", category: "MAKE UP", name: "Maquillaje Social", price: 225, duration: "60 mins" },
+      { id: "mu3", type: "Servicio", category: "MAKE UP", name: "Maquillaje Novia y quinceañera", price: 350, duration: "90 mins" },
+      { id: "mu4", type: "Servicio", category: "MAKE UP", name: "Look eyes", price: 150, duration: "30 mins" },
+      { id: "ma1", type: "Servicio", category: "MANOS", name: "Manicura estándar", price: 65, duration: "40 mins" },
+      { id: "ma2", type: "Servicio", category: "MANOS", name: "Manicura Spa", price: 80, duration: "60 mins" },
+      { id: "ma3", type: "Servicio", category: "MANOS", name: "Aplicación de gel semipermanente (francés o diseño +10)", price: 55, duration: "35 mins" },
+      { id: "ma4", type: "Servicio", category: "MANOS", name: "Rubber", price: 125, duration: "60 mins" },
+      { id: "ma5", type: "Servicio", category: "MANOS", name: "Gel plex", price: 150, duration: "60 mins" },
+      { id: "ma6", type: "Servicio", category: "MANOS", name: "Acrílico", price: 150, duration: "120 mins" },
+      { id: "pi1", type: "Servicio", category: "PIES", name: "Pedicura estándar", price: 100, duration: "50 mins" },
+      { id: "pi2", type: "Servicio", category: "PIES", name: "Pedicura Spa", price: 150, duration: "70 mins" },
+      { id: "pi3", type: "Servicio", category: "PIES", name: "Aplicación de gel semi permanente", price: 55, duration: "40 mins" }
     ];
 
     const defaultSpecialists = [
@@ -237,7 +261,9 @@
 
     let servicesList = [...defaultServices];
     let specialistsList = [...defaultSpecialists];
-    let selectedServiceIds = []; // Arreglo para selección múltiple
+    let customSections = [];
+    let activeServiceTab = "HAIR STYLING";
+    let selectedServiceIds = [];
     let bookedAppointments = [];
     let specialSlots = [];
 
@@ -255,7 +281,13 @@
         .join('');
     }
 
-    // Toggle de selección múltiple de servicios
+    document.getElementById('serviceCategoryTabs').addEventListener('click', (e) => {
+      const tabBtn = e.target.closest('[data-category-tab]');
+      if (!tabBtn) return;
+      activeServiceTab = tabBtn.dataset.categoryTab;
+      renderServices();
+    });
+
     document.getElementById('servicesGrid').addEventListener('click', (e) => {
       const card = e.target.closest('[data-service-id]');
       if (!card) return;
@@ -285,11 +317,57 @@
       renderTimeSlots();
     });
 
+    function getOrderedCategories() {
+      const withServices = new Set(servicesList.map(s => (s.category || "GENERAL").toUpperCase()));
+      const orderedBase = BASE_SECTIONS.filter(sec => withServices.has(sec));
+      const dynamicOnes = customSections
+        .map(s => (s.name || "").toUpperCase())
+        .filter(sec => withServices.has(sec) && !orderedBase.includes(sec));
+
+      const remaining = Array.from(withServices).filter(
+        sec => !orderedBase.includes(sec) && !dynamicOnes.includes(sec)
+      );
+
+      return [...orderedBase, ...dynamicOnes, ...remaining];
+    }
+
     function renderServices() {
+      const tabsContainer = document.getElementById('serviceCategoryTabs');
       const grid = document.getElementById('servicesGrid');
       const banner = document.getElementById('selectedServiceBanner');
 
-      grid.innerHTML = servicesList.map(srv => {
+      const categories = getOrderedCategories();
+      if (!categories.includes(activeServiceTab) && categories.length > 0) {
+        activeServiceTab = categories[0];
+      }
+
+      tabsContainer.innerHTML = categories.map(cat => {
+        const isTabActive = cat === activeServiceTab;
+        const selectedInCat = servicesList.filter(
+          s => (s.category || "GENERAL").toUpperCase() === cat && selectedServiceIds.includes(String(s.id))
+        ).length;
+
+        const badgeHtml = selectedInCat > 0
+          ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] rounded-full font-bold ${isTabActive ? 'bg-white text-rose-600' : 'bg-rose-600 text-white'}">${selectedInCat}</span>`
+          : '';
+
+        return `
+          <button type="button" data-category-tab="${cat}"
+            class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wide transition-all flex items-center
+            ${isTabActive
+              ? 'bg-rose-600 text-white shadow-sm'
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-slate-700'}">
+            <span>${cat}</span>
+            ${badgeHtml}
+          </button>
+        `;
+      }).join('');
+
+      const visibleServices = servicesList.filter(
+        s => (s.category || "GENERAL").toUpperCase() === activeServiceTab
+      );
+
+      grid.innerHTML = visibleServices.map(srv => {
         const isSelected = selectedServiceIds.includes(String(srv.id));
         return `
           <div data-service-id="${srv.id}"
@@ -305,8 +383,8 @@
                 ✓
               </div>
               <div>
-                <p class="font-semibold text-sm text-slate-800 dark:text-slate-100">${srv.name}</p>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">🕒 ${srv.duration || '45 min'}</p>
+                <p class="font-semibold text-sm text-slate-800 dark:text-slate-100 leading-snug">${srv.name}</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">🕒 ${srv.duration || '45 mins'}</p>
               </div>
             </div>
             <div class="text-right shrink-0 ml-2">
@@ -419,37 +497,63 @@
       renderTimeSlots();
     });
 
-    // Pintar interfaz de inmediato
+    function applyCatalogData(allDocs, sectionsDocs) {
+      const dbServices = allDocs.filter(d => d.type === "Servicio");
+      const dbSpecialists = allDocs.filter(d => d.type === "Especialista");
+
+      servicesList = dbServices.length > 0 ? dbServices : defaultServices;
+      specialistsList = dbSpecialists.length > 0 ? dbSpecialists : defaultSpecialists;
+      customSections = sectionsDocs;
+
+      renderServices();
+      renderSpecialists();
+    }
+
+    // 1. Cargar catálogo y secciones con caché en localStorage (1 lectura cada 2 horas)
+    async function loadCatalogWithCache() {
+      const statusBadge = document.getElementById('connectionStatus');
+      try {
+        const rawCache = localStorage.getItem(CATALOG_CACHE_KEY);
+        if (rawCache) {
+          const parsed = JSON.parse(rawCache);
+          if (parsed && (Date.now() - parsed.timestamp) < CACHE_TTL_MS) {
+            applyCatalogData(parsed.catalog || [], parsed.sections || []);
+            statusBadge.innerText = "● Disponible hoy (Caché)";
+            statusBadge.className = "hidden sm:inline-block text-xs font-medium px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800";
+            return;
+          }
+        }
+
+        const [catSnap, secSnap] = await Promise.all([
+          getDocs(collection(db, "catalog")),
+          getDocs(collection(db, "service_sections"))
+        ]);
+
+        const allDocs = catSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const sectionsDocs = secSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+        localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({
+          timestamp: Date.now(),
+          catalog: allDocs,
+          sections: sectionsDocs
+        }));
+
+        applyCatalogData(allDocs, sectionsDocs);
+        statusBadge.innerText = "● Disponible hoy";
+        statusBadge.className = "hidden sm:inline-block text-xs font-medium px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800";
+      } catch (error) {
+        console.error("Error cargando catálogo:", error);
+      }
+    }
+
     renderServices();
     renderSpecialists();
     renderTimeSlots();
+    loadCatalogWithCache();
 
-    // 1. Sincronizar catálogo con Firestore
+    // 2. Citas ocupadas filtradas desde hoy en adelante
     onSnapshot(
-      collection(db, "catalog"),
-      (snapshot) => {
-        const statusBadge = document.getElementById('connectionStatus');
-        statusBadge.innerText = "● Disponible hoy";
-        statusBadge.className = "hidden sm:inline-block text-xs font-medium px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800";
-
-        const allDocs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        const dbServices = allDocs.filter(d => d.type === "Servicio");
-        const dbSpecialists = allDocs.filter(d => d.type === "Especialista");
-
-        servicesList = dbServices.length > 0 ? dbServices : defaultServices;
-        specialistsList = dbSpecialists.length > 0 ? dbSpecialists : defaultSpecialists;
-
-        renderServices();
-        renderSpecialists();
-      },
-      (error) => {
-        console.error("Error Firestore catalog:", error);
-      }
-    );
-
-    // 2. Sincronizar citas ocupadas
-    onSnapshot(
-      collection(db, "appointments"),
+      query(collection(db, "appointments"), where("date", ">=", today)),
       (snapshot) => {
         bookedAppointments = snapshot.docs
           .map(doc => doc.data())
@@ -458,16 +562,16 @@
       }
     );
 
-    // 3. Sincronizar horarios especiales habilitados por fecha
+    // 3. Horarios especiales filtrados desde hoy en adelante
     onSnapshot(
-      collection(db, "special_slots"),
+      query(collection(db, "special_slots"), where("date", ">=", today)),
       (snapshot) => {
         specialSlots = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         renderTimeSlots();
       }
     );
 
-    // 4. Guardar reserva con uno o varios servicios en Cloud Firestore
+    // 4. Guardar reserva en Cloud Firestore
     document.getElementById('publicBookingForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const specialistId = document.getElementById('selectedSpecialistId').value;
@@ -499,6 +603,7 @@
           services: selectedServices.map(s => ({
             id: s.id,
             name: s.name,
+            category: s.category || "GENERAL",
             price: Number(s.price)
           })),
           specialistId: specialist.id,
