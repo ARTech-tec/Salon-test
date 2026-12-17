@@ -677,16 +677,16 @@
       }
       const qApps = query(
         collection(db, "appointments"),
-        where("date", "==", selectedDate),
-        orderBy("time", "asc")
+        where("date", "==", selectedDate)
       );
       appointmentsUnsub = onSnapshot(qApps, (snapshot) => {
-        appointments = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        appointments = snapshot.docs
+          .map(doc => ({ id: doc.id, ...doc.data() }))
+          .sort((a, b) => String(a.time || "").localeCompare(String(b.time || "")));
         renderAppointments();
         updateMetrics();
       });
     }
-
     // 2. Listeners optimizados por fecha/turno
     let listenersStarted = false;
     function initAdminListeners() {
